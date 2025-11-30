@@ -1,0 +1,5 @@
+{
+  "POST /apply_coupon": {"code": "string"},
+  "POST /submit_order": {"name": "string", "email": "string", "address": "string", "items": [{"sku":"string","qty":"int"}], "shipping": "string", "payment_method": "string"},
+  "GET /products": [{"sku":"string","name":"string","price":"number"}]
+}

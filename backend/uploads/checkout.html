@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>E-Shop Checkout</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; max-width: 980px; }
+    h1 { color:#333; }
+    .product { border:1px solid #ddd; padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+    .product img { width:80px; height:80px; object-fit:cover; }
+    .cart { border:1px solid #ccc; padding:12px; margin-top:12px; }
+    label { display:block; margin:6px 0 4px; }
+    input[type="text"], input[type="email"], input[type="number"], textarea { padding:8px; width:100%; box-sizing:border-box; }
+    .error { color: #c62828; font-size: 0.9em; display:none; }
+    .btn { padding:10px 16px; cursor:pointer; border-radius:6px; border: none; }
+    .btn-pay { background:#2e7d32; color:#fff; } /* pay button green per UI guide */
+    .summary-row { display:flex; justify-content:space-between; margin:6px 0; }
+    .muted { color:#666; font-size:0.9em; }
+    .success { color: #0b6e0b; font-weight:700; display:none; margin-top:10px; }
+    .inline { display:inline-block; vertical-align:middle; }
+    .small { font-size:0.9em; }
+    .radio-group { display:flex; gap:12px; align-items:center; }
+  </style>
+</head>
+<body>
+  <h1>E-Shop Checkout</h1>
+
+  <!-- PRODUCTS -->
+  <section id="products">
+    <div class="product" data-sku="A1">
+      <img src="https://via.placeholder.com/80" alt="Item A">
+      <div style="flex:1;">
+        <strong>Item A</strong><div class="muted">A great product</div>
+        <div style="margin-top:8px;">
+          <button id="add_item_A" class="btn">Add to Cart</button>
+          <span class="small muted" style="margin-left:8px">Price: $25.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="product" data-sku="B2">
+      <img src="https://via.placeholder.com/80" alt="Item B">
+      <div style="flex:1;">
+        <strong>Item B</strong><div class="muted">Another nice product</div>
+        <div style="margin-top:8px;">
+          <button id="add_item_B" class="btn">Add to Cart</button>
+          <span class="small muted" style="margin-left:8px">Price: $15.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="product" data-sku="C3">
+      <img src="https://via.placeholder.com/80" alt="Item C">
+      <div style="flex:1;">
+        <strong>Item C</strong><div class="muted">Budget friendly</div>
+        <div style="margin-top:8px;">
+          <button id="add_item_C" class="btn">Add to Cart</button>
+          <span class="small muted" style="margin-left:8px">Price: $8.00</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CART SUMMARY -->
+  <section id="cart" class="cart" aria-labelledby="cart_heading">
+    <h2 id="cart_heading">Cart Summary</h2>
+    <div id="cart_items"></div>
+
+    <label for="coupon_code">Discount code</label>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input id="coupon_code" name="coupon_code" placeholder="Enter coupon (e.g., SAVE15)" />
+      <button id="apply_coupon" class="btn">Apply</button>
+    </div>
+    <div id="coupon_msg" class="error"></div>
+
+    <div style="margin-top:12px;">
+      <label>Shipping method</label>
+      <div class="radio-group">
+        <label><input type="radio" id="ship_standard" name="shipping" value="standard" checked> Standard (free)</label>
+        <label><input type="radio" id="ship_express" name="shipping" value="express"> Express ($10)</label>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label>Payment method</label>
+      <div class="radio-group">
+        <label><input type="radio" id="pay_credit" name="payment" value="credit" checked> Credit Card</label>
+        <label><input type="radio" id="pay_paypal" name="payment" value="paypal"> PayPal</label>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <div class="summary-row"><div>Subtotal</div><div id="subtotal">$0.00</div></div>
+      <div class="summary-row"><div>Discount</div><div id="discount">-$0.00</div></div>
+      <div class="summary-row"><div>Shipping</div><div id="shipping_cost">$0.00</div></div>
+      <div class="summary-row" style="font-weight:700;"><div>Total</div><div id="total">$0.00</div></div>
+    </div>
+  </section>
+
+  <!-- USER DETAILS FORM -->
+  <section id="user_form" style="margin-top:18px;">
+    <h2>User Details</h2>
+    <form id="checkout_form" novalidate>
+      <label for="name">Name <span class="small muted">(required)</span></label>
+      <input id="name" name="name" type="text" />
+      <div id="err_name" class="error">Name is required.</div>
+
+      <label for="email">Email <span class="small muted">(required)</span></label>
+      <input id="email" name="email" type="email" />
+      <div id="err_email" class="error">Enter a valid email address.</div>
+
+      <label for="address">Address <span class="small muted">(required)</span></label>
+      <textarea id="address" name="address" rows="3"></textarea>
+      <div id="err_address" class="error">Address is required.</div>
+
+      <div style="margin-top:12px;">
+        <button id="pay_now" type="button" class="btn btn-pay">Pay Now</button>
+        <span id="pay_msg" class="success">Payment Successful!</span>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    // Data model
+    const PRICES = { "A1":25.00, "B2":15.00, "C3":8.00 };
+    const CART = {}; // sku -> qty
+    let applied_coupon = null;
+
+    // Helpers
+    function formatMoney(n){ return "$" + n.toFixed(2); }
+
+    function renderCart(){
+      const container = document.getElementById('cart_items');
+      container.innerHTML = '';
+      if(Object.keys(CART).length === 0){
+        container.innerHTML = '<div class="muted">Cart is empty</div>';
+      } else {
+        for(const sku of Object.keys(CART)){
+          const qty = CART[sku];
+          const row = document.createElement('div');
+          row.className = 'summary-row';
+          row.innerHTML = `<div class="inline">${sku} &times; <input aria-label="qty_${sku}" id="qty_${sku}" type="number" min="0" value="${qty}" style="width:60px" /></div>
+                           <div class="inline">${formatMoney(PRICES[sku]*qty)}</div>`;
+          container.appendChild(row);
+          // attach qty listener
+          row.querySelector(`#qty_${sku}`).addEventListener('change', (e)=>{
+            const v = parseInt(e.target.value||0);
+            if(v<=0){ delete CART[sku]; } else { CART[sku]=v; }
+            updateTotals();
+            renderCart();
+          });
+        }
+      }
+      updateTotals();
+    }
+
+    function updateTotals(){
+      let subtotal = 0;
+      for(const sku of Object.keys(CART)){
+        subtotal += PRICES[sku] * (CART[sku]||0);
+      }
+      document.getElementById('subtotal').innerText = formatMoney(subtotal);
+
+      // shipping
+      const shippingElem = document.querySelector('input[name=shipping]:checked');
+      const shippingCost = shippingElem && shippingElem.value === 'express' ? 10.00 : 0.00;
+      document.getElementById('shipping_cost').innerText = formatMoney(shippingCost);
+
+      // discount
+      let discountAmount = 0;
+      if(applied_coupon === 'SAVE15'){
+        discountAmount = Math.round(subtotal * 0.15 * 100)/100;
+      }
+      document.getElementById('discount').innerText = "-" + formatMoney(discountAmount);
+
+      const total = Math.max(0, subtotal - discountAmount + shippingCost);
+      document.getElementById('total').innerText = formatMoney(total);
+    }
+
+    // Add buttons
+    document.getElementById('add_item_A').addEventListener('click', ()=>{ CART["A1"] = (CART["A1"]||0)+1; renderCart(); });
+    document.getElementById('add_item_B').addEventListener('click', ()=>{ CART["B2"] = (CART["B2"]||0)+1; renderCart(); });
+    document.getElementById('add_item_C').addEventListener('click', ()=>{ CART["C3"] = (CART["C3"]||0)+1; renderCart(); });
+
+    // shipping change listeners
+    document.querySelectorAll('input[name=shipping]').forEach(el => el.addEventListener('change', ()=>updateTotals()));
+
+    // coupon apply
+    document.getElementById('apply_coupon').addEventListener('click', ()=>{
+      const code = document.getElementById('coupon_code').value.trim().toUpperCase();
+      const msg = document.getElementById('coupon_msg');
+      if(!code){ msg.innerText = "Please enter a coupon code."; msg.style.display = 'block'; applied_coupon = null; updateTotals(); return; }
+      if(code === 'SAVE15'){
+        applied_coupon = 'SAVE15';
+        msg.style.display = 'none';
+      } else {
+        applied_coupon = null;
+        msg.innerText = "Invalid or expired coupon.";
+        msg.style.display = 'block';
+      }
+      updateTotals();
+    });
+
+    // Form validation helpers
+    function showError(id, text){ const el=document.getElementById(id); el.innerText = text; el.style.display='block'; }
+    function hideError(id){ const el=document.getElementById(id); el.style.display='none'; }
+
+    function validateEmail(email){
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return re.test(String(email).toLowerCase());
+    }
+
+    // Pay Now click
+    document.getElementById('pay_now').addEventListener('click', ()=>{
+      // clear errors
+      hideError('err_name'); hideError('err_email'); hideError('err_address'); document.getElementById('coupon_msg').style.display='none';
+      let valid = true;
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const address = document.getElementById('address').value.trim();
+
+      if(!name){ showError('err_name','Name is required.'); valid=false; }
+      if(!email || !validateEmail(email)){ showError('err_email','Enter a valid email address.'); valid=false; }
+      if(!address){ showError('err_address','Address is required.'); valid=false; }
+
+      // cart must have at least one item
+      if(Object.keys(CART).length === 0){ alert('Your cart is empty. Add at least one item.'); valid=false; }
+
+      if(!valid) return;
+
+      // simulate payment success behavior
+      const payMsg = document.getElementById('pay_msg');
+      payMsg.style.display = 'inline';
+      // scroll to message
+      payMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    // initial render
+    renderCart();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+UI / UX Guidelines — E-Shop Checkout
+
+- Form validation errors must be displayed in red text directly under the offending field (inline).
+- Error messages should be concise and use sentence case (e.g., "Enter a valid email address.").
+- The "Pay Now" button should be green, with white text and slightly rounded corners.
+- Cart summary should show Subtotal, Discount, Shipping, and Total in a column; Total must be bold.
+- Discount messages should appear near the discount input. Invalid code messages should be red.
+- Use explicit waits/feedback for long-running actions. Show "Payment Successful!" message prominently and in green.
+- Keep form fields labeled clearly and include `aria-label` attributes where possible for accessibility.

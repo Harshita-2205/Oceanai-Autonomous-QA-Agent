@@ -1,0 +1,8 @@
+fastapi
+python-multipart
+pypdf
+beautifulsoup4
+requests
+pdf2image # optional,  only if you need OCR
+pillow      # for pdf2image
+pytesseract  # optional OCR
